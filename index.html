@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Controle de Compras com Scanner</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <!-- Scanner Library -->
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-shopping-cart"></i> Controle de Compras</h1>
+            <p>Escaneie produtos com sua câmera</p>
+            <div class="total-display">
+                <span id="totalCompra">R$ 0,00</span>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <!-- Scanner Section -->
+            <div class="card scanner-section">
+                <h2><i class="fas fa-camera"></i> Scanner de Produtos</h2>
+                
+                <div class="scanner-container">
+                    <div id="reader" style="width: 100%;"></div>
+                    <div class="scanner-controls">
+                        <button id="startScanner" class="btn btn-primary">
+                            <i class="fas fa-camera"></i> Iniciar Scanner
+                        </button>
+                        <button id="stopScanner" class="btn btn-danger" style="display: none;">
+                            <i class="fas fa-stop"></i> Parar Scanner
+                        </button>
+                        <button id="switchCamera" class="btn btn-secondary" style="display: none;">
+                            <i class="fas fa-sync-alt"></i> Trocar Câmera
+                        </button>
+                    </div>
+                    
+                    <div class="manual-input">
+                        <p class="or-divider">OU digite o código manualmente</p>
+                        <div class="form-group">
+                            <input type="text" id="manualCode" class="form-control" 
+                                   placeholder="Digite o código do produto (ex: 7891000315507)">
+                            <button onclick="buscarCodigoManual()" class="btn btn-secondary" style="margin-top: 10px;">
+                                <i class="fas fa-search"></i> Buscar Produto
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form Section -->
+            <div class="card">
+                <h2><i class="fas fa-plus-circle"></i> Adicionar Produto</h2>
+                
+                <div id="productPreview" class="product-preview" style="display: none;">
+                    <div class="product-info">
+                        <img id="productImage" src="" alt="Imagem do produto" class="product-img">
+                        <div class="product-details">
+                            <h3 id="productName">Nome do Produto</h3>
+                            <p id="productCategory" class="category-badge"></p>
+                            <p id="productBrand">Marca: <span></span></p>
+                            <p id="productCode">Código: <span></span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <form id="formProduto">
+                    <input type="hidden" id="codigoProduto">
+                    <input type="hidden" id="produtoNome">
+                    <input type="hidden" id="produtoImagem">
+                    
+                    <div class="form-group">
+                        <label for="produto">Produto *</label>
+                        <input type="text" id="produto" class="form-control" 
+                               placeholder="Nome será preenchido automaticamente" readonly>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="categoria">Categoria *</label>
+                        <select id="categoria" class="form-control" required>
+                            <option value="">Selecione...</option>
+                            <option value="Carnes e Frios">Carnes e Frios</option>
+                            <option value="Mercearia Básica">Mercearia Básica</option>
+                            <option value="Hortifruti">Hortifruti</option>
+                            <option value="Laticínios e Ovos">Laticínios e Ovos</option>
+                            <option value="Limpeza e Higiene">Limpeza e Higiene</option>
+                            <option value="Outros">Outros</option>
+                        </select>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="quantidade">Quantidade *</label>
+                            <input type="number" id="quantidade" class="form-control" 
+                                   step="0.01" min="0.01" required inputmode="decimal" value="1">
+                        </div>
+                        <div class="form-group">
+                            <label for="unidade">Unidade</label>
+                            <select id="unidade" class="form-control">
+                                <option value="un">Unidade</option>
+                                <option value="kg">Kg</option>
+                                <option value="g">Gramas</option>
+                                <option value="l">Litro</option>
+                                <option value="ml">Ml</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="valor_unitario">Valor Unitário (R$) *</label>
+                        <input type="number" id="valor_unitario" class="form-control" 
+                               step="0.01" min="0.01" required inputmode="decimal" placeholder="Digite o preço">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-cart-plus"></i> Adicionar à Lista
+                    </button>
+                </form>
+            </div>
+
+            <!-- List Section -->
+            <div class="card" style="min-height: 500px;">
+                <h2><i class="fas fa-list"></i> Lista de Compras</h2>
+                
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="searchCompras" class="form-control" 
+                           placeholder="Buscar na lista...">
+                </div>
+
+                <div id="comprasContainer" class="table-container">
+                    <div class="empty-state">
+                        <i class="fas fa-shopping-basket"></i>
+                        <h3 style="margin-bottom: 8px;">Lista vazia</h3>
+                        <p>Escaneie produtos para começar</p>
+                    </div>
+                </div>
+
+                <div class="finalizar-container">
+                    <button onclick="fecharCompra()" class="btn btn-success">
+                        <i class="fas fa-check-circle"></i> Finalizar Compra
+                    </button>
+                    <p class="finalizar-info">
+                        Ao finalizar, os produtos serão movidos para o histórico
+                    </p>
+                </div>
+            </div>
+
+            <!-- History Section -->
+            <div class="card" style="min-height: 300px;">
+                <h2><i class="fas fa-history"></i> Histórico Recente</h2>
+                <div id="historicoContainer" class="table-container">
+                    <div class="loading">
+                        <i class="fas fa-spinner fa-spin"></i>
+                        <p>Carregando histórico...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <h2><i class="fas fa-edit"></i> Editar Produto</h2>
+            <form id="editForm">
+                <input type="hidden" id="editId">
+                <div class="form-group">
+                    <label for="editProduto">Produto</label>
+                    <input type="text" id="editProduto" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="editCategoria">Categoria</label>
+                    <select id="editCategoria" class="form-control" required>
+                        <option value="">Selecione...</option>
+                        <option value="Carnes e Frios">Carnes e Frios</option>
+                        <option value="Mercearia Básica">Mercearia Básica</option>
+                        <option value="Hortifruti">Hortifruti</option>
+                        <option value="Laticínios e Ovos">Laticínios e Ovos</option>
+                        <option value="Limpeza e Higiene">Limpeza e Higiene</option>
+                        <option value="Outros">Outros</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="editQuantidade">Quantidade</label>
+                        <input type="number" id="editQuantidade" class="form-control" required inputmode="decimal">
+                    </div>
+                    <div class="form-group">
+                        <label for="editUnidade">Unidade</label>
+                        <select id="editUnidade" class="form-control">
+                            <option value="un">Unidade</option>
+                            <option value="kg">Kg</option>
+                            <option value="g">Gramas</option>
+                            <option value="l">Litro</option>
+                            <option value="ml">Ml</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="editValor">Valor Unitário (R$)</label>
+                    <input type="number" id="editValor" class="form-control" step="0.01" required inputmode="decimal">
+                    <div id="editPriceInfo" class="price-info"></div>
+                </div>
+                <div class="modal-buttons">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Salvar
+                    </button>
+                    <button type="button" onclick="closeModal()" class="btn btn-secondary">
+                        Cancelar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div id="notification" class="notification"></div>
+
+    <!-- Botão flutuante -->
+    <button class="fab" onclick="scrollToTop()" id="fabButton" aria-label="Voltar ao topo">
+        <i class="fas fa-arrow-up"></i>
+    </button>
+
+    <script src="script.js"></script>
+    <script src="scanner.js"></script>
+</body>
+</html>
